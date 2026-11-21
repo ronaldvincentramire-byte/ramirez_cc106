@@ -1,0 +1,20 @@
+# CC106 Blog App - Ramirez
+
+## How to Run
+1. composer install
+2. cp .env.example .env
+3. php artisan key:generate
+4. php artisan migrate
+5. php artisan serve
+
+## Login
+Register a new account at /register, then login at /login.
+
+## Features
+- User Registration / Login / Logout
+- Blog CRUD with Livewire
+- My Posts - only your own posts, with Edit/Delete
+- Community Posts - view all posts from all users
+- Eloquent Relationships: User hasMany Post, Post belongsTo User
+- Validation: Title min 5, Content min 10
+- Authorization: You can only edit/delete your own posts
