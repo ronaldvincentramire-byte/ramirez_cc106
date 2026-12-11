@@ -9,31 +9,50 @@ class PostController extends Controller
 {
     public function index()
     {
-        $myPosts = Post::latest()->get();
-        $communityPosts = collect([]);
-        return view('posts-page', compact('myPosts', 'communityPosts'));
+        $posts = Post::with('user')->latest()->get();
+        return view('posts.index', compact('posts'));
+    }
+
+    public function create()
+    {
+        return view('posts.create');
     }
 
     public function store(Request $request)
     {
-        $request->validate(['title' => 'required|min:3', 'content' => 'required|min:5']);
         Post::create([
-            'title' => $request->title,
-            'content' => $request->content,
+            'title' => $request->title ?? $request->post_title ?? 'Untitled Post',
+            'content' => $request->content ?? $request->body ?? $request->description ?? '',
+            'user_id' => auth()->id() ?? 1,
         ]);
-        return redirect('/posts');
+        return redirect('/posts')->with('success', 'Post created!');
     }
 
-    public function update(Request $request, Post $post)
+    public function show($id)
     {
-        $request->validate(['title' => 'required|min:3', 'content' => 'required|min:5']);
-        $post->update(['title' => $request->title, 'content' => $request->content]);
-        return redirect('/posts');
+        $post = Post::with('user')->findOrFail($id);
+        return view('posts.show', compact('post'));
     }
 
-    public function destroy(Post $post)
+    public function edit($id)
     {
-        $post->delete();
-        return redirect('/posts');
+        $post = Post::findOrFail($id);
+        return view('posts.edit', compact('post'));
+    }
+
+    public function update(Request $request, $id)
+    {
+        $post = Post::findOrFail($id);
+        $post->update([
+            'title' => $request->title ?? $post->title,
+            'content' => $request->content ?? $request->body ?? $post->content,
+        ]);
+        return redirect('/posts')->with('success', 'Post updated!');
+    }
+
+    public function destroy($id)
+    {
+        Post::findOrFail($id)->delete();
+        return redirect('/posts')->with('success', 'Post deleted!');
     }
 }

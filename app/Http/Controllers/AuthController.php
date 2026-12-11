@@ -1,53 +1,35 @@
 <?php
-
 namespace App\Http\Controllers;
-
-use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
+use App\Models\User;
 
 class AuthController extends Controller
 {
-    public function showLogin()
-    {
-        return view('auth.login');
-    }
+    public function showLogin() { return view('auth.login'); }
+    public function showRegister() { return view('auth.register'); }
 
     public function login(Request $request)
     {
-        $credentials = $request->validate([
-            'email' => 'required|email',
-            'password' => 'required',
-        ]);
-
-        if (Auth::attempt($credentials, $request->boolean('remember'))) {
+        $request->validate(['email' => 'required|email', 'password' => 'required']);
+        if (Auth::attempt($request->only('email', 'password'))) {
             $request->session()->regenerate();
-            return redirect()->intended('/blog');
+            return redirect()->intended('/dashboard');
         }
-
-        return back()->withErrors([
-            'email' => 'Invalid email or password.',
-        ])->onlyInput('email');
-    }
-
-    public function showRegister()
-    {
-        return view('auth.register');
+        return back()->withErrors(['email' => 'Wrong email or password.'])->onlyInput('email');
     }
 
     public function register(Request $request)
     {
-        $validated = $request->validate([
+        $request->validate([
             'name' => 'required|string|max:255',
             'email' => 'required|email|unique:users,email',
-            'password' => 'required|string|min:8|confirmed',
+            'password' => 'required|min:8|confirmed',
         ]);
-
-        $user = User::create($validated);
-
+        $user = User::create(['name' => $request->name, 'email' => $request->email, 'password' => Hash::make($request->password)]);
         Auth::login($user);
-
-        return redirect('/blog');
+        return redirect('/dashboard');
     }
 
     public function logout(Request $request)

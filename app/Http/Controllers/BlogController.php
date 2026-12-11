@@ -2,55 +2,70 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Blog;
 use Illuminate\Http\Request;
 
 class BlogController extends Controller
 {
-    // GET /blog - Listahan
+    // LIST
     public function index()
     {
-        // Gamitin mo muna empty list para hindi mag-error kahit wala ka pang Post model
-        $posts = collect([]);
-        
-        // Kung may Post model ka na, palitan mo yung taas ng ganito:
-        // $posts = \App\Models\Post::latest()->get();
-
-        return view('blog.index', compact('posts'));
+        $blogs = Blog::with('user')->latest()->get();
+        return view('blog.index', compact('blogs'));
     }
 
-    // GET /blog/create - Form
+    // CREATE FORM
     public function create()
     {
         return view('blog.create');
     }
 
-    // POST /blog - Save
+    // SAVE - tatanggapin niya kahit anong name ng form mo
     public function store(Request $request)
     {
-        return redirect('/blog')->with('success', 'Post created!');
+        $request->validate([
+            'title' => 'nullable|string|max:255',
+            'content' => 'nullable|string',
+        ]);
+
+        Blog::create([
+            'title' => $request->title ?? $request->blog_title ?? $request->name ?? 'Untitled Blog',
+            'content' => $request->content ?? $request->body ?? $request->description ?? $request->text ?? '',
+            'user_id' => auth()->id() ?? 1,
+        ]);
+
+        return redirect('/blog')->with('success', 'Blog created!');
     }
 
-    // GET /blog/{id} - View isa
-    public function show(string $id)
+    // VIEW
+    public function show($id)
     {
-        return view('blog.show', ['post' => null]);
+        $blog = Blog::with('user')->findOrFail($id);
+        return view('blog.show', compact('blog'));
     }
 
-    // GET /blog/{id}/edit - Edit form
-    public function edit(string $id)
+    // EDIT FORM
+    public function edit($id)
     {
-        return view('blog.edit', ['post' => null]);
+        $blog = Blog::findOrFail($id);
+        return view('blog.edit', compact('blog'));
     }
 
-    // PUT /blog/{id} - Update
-    public function update(Request $request, string $id)
+    // UPDATE
+    public function update(Request $request, $id)
     {
-        return redirect('/blog')->with('success', 'Post updated!');
+        $blog = Blog::findOrFail($id);
+        $blog->update([
+            'title' => $request->title ?? $request->blog_title ?? $request->name ?? $blog->title,
+            'content' => $request->content ?? $request->body ?? $request->description ?? $request->text ?? $blog->content,
+        ]);
+        return redirect('/blog')->with('success', 'Blog updated!');
     }
 
-    // DELETE /blog/{id} - Delete
-    public function destroy(string $id)
+    // DELETE
+    public function destroy($id)
     {
-        return redirect('/blog')->with('success', 'Post deleted!');
+        Blog::findOrFail($id)->delete();
+        return redirect('/blog')->with('success', 'Blog deleted!');
     }
 }
